@@ -1,0 +1,22 @@
+{
+  "best_model": "LightGBM",
+  "best_classical_model": "LightGBM",
+  "distilbert_available": true,
+  "num_cols": [
+    "telecommuting",
+    "has_company_logo",
+    "has_salary",
+    "has_questions",
+    "has_company_profile",
+    "is_short_posting"
+  ],
+  "cat_cols": [
+    "employment_type",
+    "required_experience",
+    "required_education",
+    "industry",
+    "function"
+  ],
+  "test_size": 3576,
+  "fraud_rate": 0.0484
+}
