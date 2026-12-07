@@ -20,10 +20,12 @@ AI-powered MVP for detecting fraudulent job postings (trained on **EMSCAD**, 17,
 │   └── metadata.json                   # Active best model & feature metadata
 ├── outputs/
 │   ├── jobs_clean.csv                  # Cleaned dataset
-│   ├── model_comparison.csv            # 5-model metrics (Precision, Recall, F1, PR-AUC, ROC-AUC)
+│   ├── model_comparison.csv            # 5-model metrics (Precision, Recall, F1, Accuracy, Balanced Accuracy, PR-AUC, ROC-AUC)
 │   ├── fairness_report.csv             # SME False Positive Rate bias audit
 │   ├── top_logreg_features.csv         # Top global red-flag & green-flag features (Logistic Regression)
 │   └── confusion_matrix.png            # Best model confusion matrix
+├── tests/
+│   └── test_evaluate_predictions.py    # Metric unit tests (python -m unittest)
 ├── app.py                              # 2-tab Streamlit MVP dashboard
 ├── requirements.txt                    # runtime (app + classical inference)
 └── requirements-train.txt              # classical training extras
@@ -97,7 +99,8 @@ pip install transformers
 For an NVIDIA GPU, use the exact install command for your CUDA version from <https://pytorch.org/get-started/locally/> (e.g. `pip install torch --index-url https://download.pytorch.org/whl/cu126`), then `pip install transformers`. Finally, run:
 
 ```bash
-python src/train_distilbert.py # fine-tune DistilBERT and update the comparison table
+python src/train_distilbert.py           # fine-tune DistilBERT and update the comparison table
+python src/train_distilbert.py --eval-only  # rescore the saved model without retraining
 ```
 
 `train_distilbert.py` downloads `distilbert-base-uncased`, needs an NVIDIA GPU with CUDA to be practical (on Windows or Linux), and takes much longer than the classical models. Its output directory (`models/distilbert/`, ~260 MB) is git-ignored; when it is absent the app falls back to the best classical model.
@@ -110,4 +113,4 @@ Open the URL printed in your terminal (default: `http://localhost:8501`).
 
 ### 5. MVP Features
 1. **Tab 1, Job Posting Detection & Explainability:** Paste job text or load presets (*Normal Job*, *Scam Job*, *Short SME Job*), toggle metadata flags, view Fraud Probability & Risk Tier (*Low Risk / Caution / High Risk*), inspect Red/Green Flag phrases and Metadata Influence, and review the Applicant Safety Checklist.
-2. **Tab 2, Model Performance & AI Ethics (LO 5 & LO 6):** Compare 5 algorithms (Logistic Regression, Multinomial NB, Random Forest, LightGBM, DistilBERT GPU) on imbalanced metrics, inspect the Confusion Matrix, and review the SME False Positive Bias Audit and Human-in-the-Loop governance policy.
+2. **Tab 2, Model Performance & AI Ethics (LO 5 & LO 6):** Compare 5 algorithms (Logistic Regression, Multinomial NB, Random Forest, LightGBM, DistilBERT GPU) on Precision, Recall, F1, Accuracy, Balanced Accuracy, PR-AUC, and ROC-AUC, inspect the Confusion Matrix, and review the SME False Positive Bias Audit and Human-in-the-Loop governance policy. Accuracy is inflated by the ~95% legitimate class, so Balanced Accuracy is the honest overall summary.

@@ -1,4 +1,9 @@
+import hmac
 import json
+import math
+import os
+import threading
+import time
 from pathlib import Path
 
 import joblib
@@ -247,7 +252,126 @@ def apply_preset(preset_name: str) -> None:
     st.session_state["has_questions"] = p["has_questions"]
 
 
+SENSITIVE_SESSION_KEYS = (
+    "authenticated",
+    "has_run_once",
+    "title",
+    "company_profile",
+    "description",
+    "requirements",
+    "has_company_logo",
+    "telecommuting",
+    "has_salary",
+    "has_questions",
+)
+
+
+class AuthRateLimiter:
+    """In-memory cooldown limiter for failed password attempts."""
+
+    def __init__(self, max_attempts: int = 5, lockout_seconds: float = 60.0):
+        self.max_attempts = max_attempts
+        self.lockout_seconds = lockout_seconds
+        self._failures = 0
+        self._locked_until = 0.0
+        self._lock = threading.Lock()
+
+    def _clear_expired_lockout(self, now: float) -> None:
+        if self._locked_until > 0.0 and now >= self._locked_until:
+            self._failures = 0
+            self._locked_until = 0.0
+
+    def remaining_lockout_seconds(self, now: float | None = None) -> float:
+        current = time.monotonic() if now is None else now
+        with self._lock:
+            self._clear_expired_lockout(current)
+            return max(0.0, self._locked_until - current)
+
+    def record_failure(self, now: float | None = None) -> float:
+        current = time.monotonic() if now is None else now
+        with self._lock:
+            self._clear_expired_lockout(current)
+            self._failures += 1
+            if self._failures >= self.max_attempts:
+                self._locked_until = current + self.lockout_seconds
+            return max(0.0, self._locked_until - current)
+
+    def record_success(self) -> None:
+        with self._lock:
+            self._failures = 0
+            self._locked_until = 0.0
+
+
+@st.cache_resource
+def get_auth_rate_limiter() -> AuthRateLimiter:
+    return AuthRateLimiter()
+
+
+def verify_password(entered: str, expected: str) -> bool:
+    """Constant-time comparison for app password verification."""
+    if not entered or not expected:
+        return False
+    return hmac.compare_digest(entered.encode("utf-8"), expected.encode("utf-8"))
+
+
+def get_configured_password() -> str | None:
+    """Read the app password from APP_PASSWORD env var or .streamlit/secrets.toml."""
+    env_pw = os.environ.get("APP_PASSWORD")
+    if env_pw:
+        return env_pw
+    try:
+        secret_pw = st.secrets.get("app_password")
+    except (FileNotFoundError, KeyError, st.errors.StreamlitSecretNotFoundError):
+        return None
+    return str(secret_pw) if secret_pw else None
+
+
+def logout_user() -> None:
+    """Clear auth state and pasted job inputs from the browser session."""
+    for key in SENSITIVE_SESSION_KEYS:
+        st.session_state.pop(key, None)
+
+
+def require_authentication() -> None:
+    """Gate access before models load when an app password is configured."""
+    configured_pw = get_configured_password()
+    if not configured_pw:
+        return
+
+    if st.session_state.get("authenticated", False):
+        return
+
+    st.title("Authentication Required")
+
+    limiter = get_auth_rate_limiter()
+    remaining = limiter.remaining_lockout_seconds()
+    if remaining > 0:
+        st.error(f"Too many failed attempts. Please wait {math.ceil(remaining)}s and try again.")
+        st.stop()
+
+    with st.form("login_form"):
+        entered_pw = st.text_input("Password", type="password", key="login_password")
+        submitted = st.form_submit_button("Unlock", type="primary")
+
+    if submitted:
+        if verify_password(entered_pw, configured_pw):
+            limiter.record_success()
+            st.session_state["authenticated"] = True
+            st.session_state.pop("login_password", None)
+            st.rerun()
+        else:
+            lockout = limiter.record_failure()
+            if lockout > 0:
+                st.error(f"Incorrect password. Locked out for {math.ceil(lockout)}s.")
+            else:
+                st.error("Incorrect password.")
+
+    st.stop()
+
+
 def main():
+    require_authentication()
+
     st.title("Fake Job Posting Detection & Scam Early Warning")
     st.caption(
         "AI-powered job scam screening for job seekers and campus Career Development Centers (CDCs), "
@@ -267,6 +391,11 @@ def main():
         "- 🟠 **Caution:** 30% – 59%\n"
         "- 🔴 **High Risk:** ≥ 60%"
     )
+    if st.session_state.get("authenticated", False):
+        st.sidebar.divider()
+        if st.sidebar.button("Log out", width="stretch"):
+            logout_user()
+            st.rerun()
 
     tab1, tab2 = st.tabs(
         [
@@ -378,6 +507,10 @@ def main():
         st.subheader("LO 5: Model Performance Comparison (Imbalanced Fraud Detection)")
         comp_df = pd.read_csv(OUTPUTS_DIR / "model_comparison.csv")
         st.dataframe(comp_df, use_container_width=True, hide_index=True)
+        st.caption(
+            "Accuracy is inflated by the ~95% legitimate class, so prioritize Fraud Recall, Fraud F1, and PR-AUC. "
+            "Balanced Accuracy averages recall across both classes and is the honest summary of overall performance."
+        )
 
         c1, c2 = st.columns(2)
         with c1:

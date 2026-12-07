@@ -12,7 +12,9 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
+    accuracy_score,
     average_precision_score,
+    balanced_accuracy_score,
     confusion_matrix,
     f1_score,
     precision_score,
@@ -68,6 +70,8 @@ def evaluate_predictions(name: str, y_true: np.ndarray, y_prob: np.ndarray, thre
         "Fraud_Precision": round(float(precision_score(y_true, y_pred, zero_division=0)), 4),
         "Fraud_Recall": round(float(recall_score(y_true, y_pred, zero_division=0)), 4),
         "Fraud_F1": round(float(f1_score(y_true, y_pred, zero_division=0)), 4),
+        "Accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
+        "Balanced_Accuracy": round(float(balanced_accuracy_score(y_true, y_pred)), 4),
         "PR_AUC": round(float(average_precision_score(y_true, y_prob)), 4),
         "ROC_AUC": round(float(roc_auc_score(y_true, y_prob)), 4),
     }

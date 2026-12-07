@@ -1,3 +1,4 @@
+import argparse
 import json
 from pathlib import Path
 
@@ -74,17 +75,69 @@ def predict_probs(model, loader: DataLoader, device: torch.device) -> np.ndarray
     return np.concatenate(probs)
 
 
-def main() -> None:
+def resolve_device() -> torch.device:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     print(f"Using device: {device}" + (f" ({torch.cuda.get_device_name(0)})" if device.type == "cuda" else ""))
+    return device
 
+
+def load_data_splits() -> tuple[pd.DataFrame, pd.DataFrame]:
     df = pd.read_csv(OUTPUTS_DIR / "jobs_clean.csv").fillna("")
     for col in ["telecommuting", "has_company_logo", "has_salary", "has_questions", "is_short_posting", "fraudulent"]:
         df[col] = df[col].astype(int)
-
-    train_df, test_df = train_test_split(
+    return train_test_split(
         df, test_size=0.2, stratify=df["fraudulent"], random_state=42
     )
+
+
+def record_metrics(test_df: pd.DataFrame, y_test: np.ndarray, y_prob: np.ndarray, metrics: dict) -> None:
+    comp_path = OUTPUTS_DIR / "model_comparison.csv"
+    comp_df = pd.read_csv(comp_path)
+    comp_df = comp_df[comp_df["Model"] != metrics["Model"]]
+    comp_df = pd.concat([comp_df, pd.DataFrame([metrics])], ignore_index=True)
+    comp_df = comp_df.sort_values("Fraud_F1", ascending=False).reset_index(drop=True)
+    comp_df.to_csv(comp_path, index=False)
+
+    metadata_path = MODELS_DIR / "metadata.json"
+    metadata = json.loads(metadata_path.read_text())
+    metadata["distilbert_available"] = True
+    best_model = comp_df.iloc[0]["Model"]
+    metadata["best_model"] = best_model
+    metadata_path.write_text(json.dumps(metadata, indent=2))
+
+    if best_model == "DistilBERT (GPU)":
+        save_confusion_matrix(y_test, y_prob, "DistilBERT (GPU)", OUTPUTS_DIR / "confusion_matrix.png")
+        fairness_df = compute_sme_fairness_audit(test_df, y_prob)
+        fairness_df.to_csv(OUTPUTS_DIR / "fairness_report.csv", index=False)
+        print("Updated confusion_matrix.png and fairness_report.csv for DistilBERT (GPU).")
+
+
+def evaluate_saved_model() -> None:
+    if not DISTILBERT_DIR.exists():
+        raise SystemExit(f"No saved model at {DISTILBERT_DIR}. Run training first.")
+
+    device = resolve_device()
+    _, test_df = load_data_splits()
+
+    tokenizer = AutoTokenizer.from_pretrained(DISTILBERT_DIR)
+    test_enc = tokenizer(
+        format_job_input(test_df), truncation=True, padding=True, max_length=MAX_LEN, return_tensors="pt"
+    )
+    test_ds = JobPostingDataset(test_enc, test_df["fraudulent"].values)
+    test_loader = DataLoader(test_ds, batch_size=BATCH_SIZE * 2, shuffle=False)
+
+    model = AutoModelForSequenceClassification.from_pretrained(DISTILBERT_DIR).to(device)
+    y_test = test_df["fraudulent"].values
+    y_prob = predict_probs(model, test_loader, device)
+    metrics = evaluate_predictions("DistilBERT (GPU)", y_test, y_prob)
+    print(f"DistilBERT Test Metrics: {metrics}")
+    record_metrics(test_df, y_test, y_prob, metrics)
+
+
+def main() -> None:
+    device = resolve_device()
+
+    train_df, test_df = load_data_splits()
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
     train_texts = format_job_input(train_df)
@@ -141,26 +194,18 @@ def main() -> None:
     model.save_pretrained(DISTILBERT_DIR)
     tokenizer.save_pretrained(DISTILBERT_DIR)
 
-    comp_path = OUTPUTS_DIR / "model_comparison.csv"
-    comp_df = pd.read_csv(comp_path)
-    comp_df = comp_df[comp_df["Model"] != "DistilBERT (GPU)"]
-    comp_df = pd.concat([comp_df, pd.DataFrame([metrics])], ignore_index=True)
-    comp_df = comp_df.sort_values("Fraud_F1", ascending=False).reset_index(drop=True)
-    comp_df.to_csv(comp_path, index=False)
-
-    metadata_path = MODELS_DIR / "metadata.json"
-    metadata = json.loads(metadata_path.read_text())
-    metadata["distilbert_available"] = True
-    best_model = comp_df.iloc[0]["Model"]
-    metadata["best_model"] = best_model
-    metadata_path.write_text(json.dumps(metadata, indent=2))
-
-    if best_model == "DistilBERT (GPU)":
-        save_confusion_matrix(y_test, y_prob, "DistilBERT (GPU)", OUTPUTS_DIR / "confusion_matrix.png")
-        fairness_df = compute_sme_fairness_audit(test_df, y_prob)
-        fairness_df.to_csv(OUTPUTS_DIR / "fairness_report.csv", index=False)
-        print("Updated confusion_matrix.png and fairness_report.csv for DistilBERT (GPU).")
+    record_metrics(test_df, y_test, y_prob, metrics)
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description="Train DistilBERT or score the saved model.")
+    parser.add_argument(
+        "--eval-only",
+        action="store_true",
+        help="Score models/distilbert/ on the test split without retraining.",
+    )
+    args = parser.parse_args()
+    if args.eval_only:
+        evaluate_saved_model()
+    else:
+        main()
