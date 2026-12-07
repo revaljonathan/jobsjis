@@ -8,7 +8,7 @@ AI-powered MVP for detecting fraudulent job postings (trained on **EMSCAD**, 17,
 
 ```text
 .
-├── DataSet.csv                         # EMSCAD dataset (17,880 rows, 18 columns; download separately — see below)
+├── DataSet.csv                         # EMSCAD dataset (17,880 rows, 18 columns; download separately, see below)
 ├── src/
 │   ├── eda.py                          # HTML cleaning, boolean mapping, feature engineering
 │   ├── train_classical.py              # Train & evaluate 4 TF-IDF + Metadata models
@@ -72,7 +72,7 @@ The 57 MB dataset is **not committed to this repo** (it is listed in `.gitignore
 Place the resulting `DataSet.csv` in the project root, next to `app.py`. The download link is also stored in `dataset_source.txt`.
 
 ### 3. (Optional) Train Your Own Models
-If you only want to run the app, skip this step — the smaller trained classical models and evaluation reports are already committed. To retrain the classical models, install the training dependencies once:
+If you only want to run the app, skip this step, the smaller trained classical models and evaluation reports are already committed. To retrain the classical models, install the training dependencies once:
 
 ```bash
 pip install -r requirements-train.txt
@@ -109,5 +109,5 @@ streamlit run app.py
 Open the URL printed in your terminal (default: `http://localhost:8501`).
 
 ### 5. MVP Features
-1. **Tab 1 — Job Posting Detection & Explainability:** Paste job text or load presets (*Normal Job*, *Scam Job*, *Short SME Job*), toggle metadata flags, view Fraud Probability & Risk Tier (*Low Risk / Caution / High Risk*), inspect Red/Green Flag phrases and Metadata Influence, and review the Applicant Safety Checklist.
-2. **Tab 2 — Model Performance & AI Ethics (LO 5 & LO 6):** Compare 5 algorithms (Logistic Regression, Multinomial NB, Random Forest, LightGBM, DistilBERT GPU) on imbalanced metrics, inspect the Confusion Matrix, and review the SME False Positive Bias Audit and Human-in-the-Loop governance policy.
+1. **Tab 1, Job Posting Detection & Explainability:** Paste job text or load presets (*Normal Job*, *Scam Job*, *Short SME Job*), toggle metadata flags, view Fraud Probability & Risk Tier (*Low Risk / Caution / High Risk*), inspect Red/Green Flag phrases and Metadata Influence, and review the Applicant Safety Checklist.
+2. **Tab 2, Model Performance & AI Ethics (LO 5 & LO 6):** Compare 5 algorithms (Logistic Regression, Multinomial NB, Random Forest, LightGBM, DistilBERT GPU) on imbalanced metrics, inspect the Confusion Matrix, and review the SME False Positive Bias Audit and Human-in-the-Loop governance policy.

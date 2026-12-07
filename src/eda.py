@@ -1,5 +1,3 @@
-"""EDA and preprocessing for EMSCAD Fake Job Posting Detection."""
-
 import html
 import re
 from pathlib import Path

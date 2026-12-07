@@ -1,5 +1,3 @@
-"""Train and evaluate 4 TF-IDF + Metadata models for Fake Job Posting Detection."""
-
 import json
 from pathlib import Path
 
@@ -76,7 +74,6 @@ def evaluate_predictions(name: str, y_true: np.ndarray, y_prob: np.ndarray, thre
 
 
 def compute_sme_fairness_audit(df_test: pd.DataFrame, y_prob: np.ndarray, threshold: float = 0.5) -> pd.DataFrame:
-    """Audit False Positive Rate on genuine SME-style postings (LO 6)."""
     y_true = df_test["fraudulent"].values
     y_pred = (y_prob >= threshold).astype(int)
 
@@ -185,7 +182,6 @@ def main() -> None:
     joblib.dump(fitted_pipes["Logistic Regression"], MODELS_DIR / "explainer_logreg.joblib")
     print(f"Best classical model: {best_name}")
 
-    # Extract global top red-flag and green-flag features from Logistic Regression
     lr_pipe = fitted_pipes["Logistic Regression"]
     pre = lr_pipe.named_steps["preprocessor"]
     lr_clf = lr_pipe.named_steps["classifier"]
@@ -204,7 +200,6 @@ def main() -> None:
         ["Clean_Feature", "Weight", "Direction"]
     ].to_csv(OUTPUTS_DIR / "top_logreg_features.csv", index=False)
 
-    # Save initial confusion matrix & SME fairness report (may be updated by DistilBERT)
     save_confusion_matrix(y_test, test_probs[best_name], best_name, OUTPUTS_DIR / "confusion_matrix.png")
     fairness_df = compute_sme_fairness_audit(test_df, test_probs[best_name])
     fairness_df.to_csv(OUTPUTS_DIR / "fairness_report.csv", index=False)

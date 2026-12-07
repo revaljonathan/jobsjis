@@ -1,5 +1,3 @@
-"""Fine-tune DistilBERT on GPU for Fake Job Posting Detection and update model comparison."""
-
 import json
 from pathlib import Path
 
@@ -103,7 +101,6 @@ def main() -> None:
 
     model = AutoModelForSequenceClassification.from_pretrained(MODEL_NAME, num_labels=2).to(device)
 
-    # Capped class weights to balance recall and precision on imbalanced fraud data
     class_weights = torch.tensor([1.0, 8.0], dtype=torch.float, device=device)
     criterion = torch.nn.CrossEntropyLoss(weight=class_weights)
 
