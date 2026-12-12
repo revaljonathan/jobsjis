@@ -1,0 +1,8 @@
+{
+  "raw_rows": 17880,
+  "exact_duplicates_removed": 2164,
+  "rows_after_dedup": 15716,
+  "fraud_rows_after_dedup": 707,
+  "fraud_rate_after_dedup": 0.045,
+  "posting_groups": 4610
+}

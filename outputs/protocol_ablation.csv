@@ -1,0 +1,4 @@
+Protocol,Test_Rows,Test_Scams,PR_AUC,ROC_AUC,Fraud_F1_at_0.5
+"1. With duplicates, random split (old)",3576,173,0.9501,0.9949,0.8603
+"2. Duplicates removed, random split",3144,141,0.8857,0.989,0.7852
+"3. Duplicates removed, group split (current)",3144,142,0.6633,0.9315,0.613

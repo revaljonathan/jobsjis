@@ -1,6 +1,6 @@
-Subgroup,Legitimate_Count,False_Positives,False_Positive_Rate
-All Legitimate Postings,3403,12,0.0035
-Short Postings (<500 chars),67,4,0.0597
-No Company Logo,595,11,0.0185
-No Salary Listed,2864,11,0.0038
-Typical SME (Short + No Logo + No Salary),36,4,0.1111
+Subgroup,Legitimate_Count,False_Positives,False_Positive_Rate,FPR_95CI_Low,FPR_95CI_High
+All Legitimate Postings,3002,27,0.009,0.0062,0.0131
+Short Postings (<500 chars),53,3,0.0566,0.0194,0.1537
+No Company Logo,443,26,0.0587,0.0404,0.0846
+No Salary Listed,2466,18,0.0073,0.0046,0.0115
+SME-style proxy (Short + No Logo + No Salary),31,2,0.0645,0.0179,0.2072

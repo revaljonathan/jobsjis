@@ -1,0 +1,5 @@
+"Probe (hand-written, illustrative)",Expected,Risk_Score,Tier
+"ID scam (asks KTP + fee), no logo",Scam,0.38,Caution
+Same ID scam + logo + profile,Scam,0.012,Low Risk
+"ID legit accounting job, full metadata",Legit,0.015,Low Risk
+"Same ID legit job, no logo/salary/questions",Legit,0.04,Low Risk

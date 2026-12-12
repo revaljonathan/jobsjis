@@ -1,6 +1,17 @@
 {
-  "best_model": "LightGBM",
-  "best_classical_model": "LightGBM",
+  "served_model": "Logistic Regression",
+  "risk_thresholds": {
+    "Logistic Regression": {
+      "caution": 0.0582,
+      "high": 0.7112,
+      "caution_target_recall": 0.85
+    },
+    "DistilBERT": {
+      "caution": 0.8841,
+      "high": 0.9842,
+      "caution_target_recall": 0.85
+    }
+  },
   "distilbert_available": true,
   "num_cols": [
     "telecommuting",
@@ -13,10 +24,12 @@
   "cat_cols": [
     "employment_type",
     "required_experience",
-    "required_education",
-    "industry",
-    "function"
+    "required_education"
   ],
-  "test_size": 3576,
-  "fraud_rate": 0.0484
+  "split": "StratifiedGroupKFold 80/20 (groups = company profile, else description)",
+  "cv_folds": 5,
+  "train_size": 12572,
+  "test_size": 3144,
+  "test_fraud": 142,
+  "fraud_rate": 0.045
 }

@@ -1,0 +1,5 @@
+Edit,Scams_Flagged_High_Risk,Evasion_Rate_(no_longer_High_Risk),Fell_to_Low_Risk,Median_Score_Before,Median_Score_After
+Add company logo,82,0.11,0.0,0.962,0.892
+Add logo + screening questions,82,0.146,0.0,0.962,0.872
+Add generic company profile,82,0.476,0.049,0.962,0.752
+All of the above,82,0.756,0.049,0.962,0.395
