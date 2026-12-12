@@ -24,8 +24,6 @@ AI-powered MVP for detecting fraudulent job postings (trained on **EMSCAD**, 17,
 │   ├── fairness_report.csv             # SME False Positive Rate bias audit
 │   ├── top_logreg_features.csv         # Top global red-flag & green-flag features (Logistic Regression)
 │   └── confusion_matrix.png            # Best model confusion matrix
-├── tests/
-│   └── test_evaluate_predictions.py    # Metric unit tests (python -m unittest)
 ├── app.py                              # 2-tab Streamlit MVP dashboard
 ├── requirements.txt                    # runtime (app + classical inference)
 └── requirements-train.txt              # classical training extras

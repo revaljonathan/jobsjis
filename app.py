@@ -177,7 +177,6 @@ def get_risk_tier(prob: float) -> tuple[str, str]:
 
 
 def explain_text_flags(df_row: pd.DataFrame, explainer_logreg) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Return top Red Flag and Green Flag words/phrases present in the posting."""
     pre = explainer_logreg.named_steps["preprocessor"]
     clf = explainer_logreg.named_steps["classifier"]
     tfidf = pre.named_transformers_["text"]
@@ -213,7 +212,6 @@ def compute_metadata_influence(
     distilbert_bundle,
     selected_model: str | None = None,
 ) -> pd.DataFrame:
-    """Measure how flipping each metadata toggle changes the predicted fraud probability."""
     toggles = [
         ("has_company_logo", "Has Company Logo"),
         ("telecommuting", "WFH / Remote"),
@@ -267,7 +265,6 @@ SENSITIVE_SESSION_KEYS = (
 
 
 class AuthRateLimiter:
-    """In-memory cooldown limiter for failed password attempts."""
 
     def __init__(self, max_attempts: int = 5, lockout_seconds: float = 60.0):
         self.max_attempts = max_attempts
@@ -308,14 +305,12 @@ def get_auth_rate_limiter() -> AuthRateLimiter:
 
 
 def verify_password(entered: str, expected: str) -> bool:
-    """Constant-time comparison for app password verification."""
     if not entered or not expected:
         return False
     return hmac.compare_digest(entered.encode("utf-8"), expected.encode("utf-8"))
 
 
 def get_configured_password() -> str | None:
-    """Read the app password from APP_PASSWORD env var or .streamlit/secrets.toml."""
     env_pw = os.environ.get("APP_PASSWORD")
     if env_pw:
         return env_pw
@@ -327,13 +322,11 @@ def get_configured_password() -> str | None:
 
 
 def logout_user() -> None:
-    """Clear auth state and pasted job inputs from the browser session."""
     for key in SENSITIVE_SESSION_KEYS:
         st.session_state.pop(key, None)
 
 
 def require_authentication() -> None:
-    """Gate access before models load when an app password is configured."""
     configured_pw = get_configured_password()
     if not configured_pw:
         return

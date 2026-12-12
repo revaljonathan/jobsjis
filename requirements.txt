@@ -1,5 +1,3 @@
-# Runtime only: Streamlit app + classical model inference.
-# For training, see requirements-train.txt.
 pandas
 numpy
 scikit-learn

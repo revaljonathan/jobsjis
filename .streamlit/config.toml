@@ -4,6 +4,8 @@ enableXsrfProtection = true
 
 [theme]
 base = "dark"
+baseRadius = "0px"
+buttonRadius = "0px"
 
 primaryColor = "#99befa"
 backgroundColor = "#171a20"
